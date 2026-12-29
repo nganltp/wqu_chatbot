@@ -1,5 +1,7 @@
 # WQU Support Chatbot
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-WQU%20Study%20Companion-168052)](https://wqu-chatbot.nganltp.com/)
+
 Students can ask about admissions, coursework and university policies in their own words. The chatbot uses retrieval-augmented generation (RAG) to answer from the public [WorldQuant University Help Center](https://help.wqu.edu/en/) and link back to the articles it cites.
 
 **Hybrid retrieval found a supporting article for 113 of 120 answerable questions (94.17% Recall@5).** Semantic search alone scored highest at 95.00%.
