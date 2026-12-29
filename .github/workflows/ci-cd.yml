@@ -24,8 +24,9 @@ jobs:
       - run: ruff check .
       - run: node --check web/app.js
       - run: python -m pytest -q
+      - run: bash deploy/test-release.sh
 
-  deploy:
+  frontend:
     needs: check
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
@@ -40,6 +41,7 @@ jobs:
         env:
           API_BASE_URL: ${{ vars.API_BASE_URL || 'https://api-wqu.nganltp.com' }}
         run: |
+          printf '%s\n' "$GITHUB_SHA" > web/revision.txt
           node -e 'console.log("window.WQU_CHAT_CONFIG = " + JSON.stringify({apiBaseUrl: process.env.API_BASE_URL}) + ";")' > web/config.js
       - name: Publish frontend
         env:
@@ -48,4 +50,37 @@ jobs:
         run: |
           : "${CLOUDFLARE_API_TOKEN:?Missing GitHub Actions secret}"
           : "${CLOUDFLARE_ACCOUNT_ID:?Missing GitHub Actions secret}"
-          npx --yes wrangler@4 pages deploy web --project-name wqu-chatbot --branch main
+          npx --yes wrangler@4 pages deploy web --project-name wqu-chatbot --branch main --commit-hash "$GITHUB_SHA"
+      - name: Verify live Pages revision
+        run: |
+          for n in {1..30}; do
+            if [[ $(curl -fsS --max-time 8 "https://wqu-chatbot.nganltp.com/revision.txt?sha=$GITHUB_SHA") == "$GITHUB_SHA" ]]; then exit 0; fi
+            sleep 5
+          done
+          exit 1
+
+  backend:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency: wqu-ec2-production
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ secrets.TS_CLIENT_ID }}
+          audience: ${{ secrets.TS_AUDIENCE }}
+          tags: tag:wqu-ci
+      - name: Deploy current main over SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo '100.91.67.70 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJxecXEY5136dY0ZhJjgkCW3TEKS4AyzTbpIMm+pe3Np' > ~/.ssh/known_hosts
+          ssh-keygen -q -t ed25519 -N '' -f "$RUNNER_TEMP/wqu"
+          printf '%s\n' "$GITHUB_SHA" | ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20 -i "$RUNNER_TEMP/wqu" wqu-deploy@100.91.67.70
+      - name: Verify public API revision
+        run: |
+          curl -fsS --retry 5 --retry-all-errors --max-time 10 https://api-wqu.nganltp.com/health |
+            jq -e --arg sha "$GITHUB_SHA" '.status == "ok" and .revision == $sha'

@@ -48,3 +48,27 @@ The test consumes one question. Never commit the credential.
 To restart an existing connector, use the following command on EC2.
 
     sudo docker compose -f deploy/compose.yaml up -d --no-deps tunnel
+
+## Production CI/CD
+
+A main push or manual main run deploys Pages and the EC2 API after checks.
+Both jobs verify the full commit via /revision.txt and /health respectively.
+GitHub needs CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN (Pages Edit),
+TS_CLIENT_ID and TS_AUDIENCE. Tailscale OIDC trusts only the WQU main push
+subject. Grant tag:wqu-ci TCP 22 to 100.91.67.70 only, excluding tagged nodes
+from any allow-all rule.
+
+The runner creates a disposable SSH key. OpenSSH accepts that key only for
+wqu-deploy from the authenticated Tailscale tag. It pins the host key and
+forces a single command. Review the scripts and install once on the Ubuntu
+host with sudo bash deploy/install-ci.sh. Keep another admin session available.
+The host needs git, jq, curl, flock, Docker Compose, sudo and Tailscale.
+Only trusted maintainers should have push access to main.
+
+The host clones current public main in a temporary directory. It builds the
+candidate there, checks import, retags the previous image as rollback and
+recreates only api. Failed startup or local revision checks restore the previous
+image. A failed public verification reports an error without changing the tunnel.
+Host Compose, host scripts, secrets and data stay in place and require separate
+review for infrastructure changes. The source copy under ~/wqu-chatbot/src
+is not the deployed version indicator. Check /health or .deployed-revision.

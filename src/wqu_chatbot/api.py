@@ -1,4 +1,5 @@
 import logging
+import os
 import sqlite3
 from functools import lru_cache
 from time import monotonic
@@ -44,7 +45,7 @@ def get_history() -> ChatHistory:
 
 @app.get("/health")
 def health() -> dict[str, str]:
-    return {"status": "ok"}
+    return {"status": "ok", "revision": os.getenv("WQU_REVISION", "development")}
 
 
 @app.post("/chat", response_model=ChatResponse)
