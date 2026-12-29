@@ -72,3 +72,7 @@ image. A failed public verification reports an error without changing the tunnel
 Host Compose, host scripts, secrets and data stay in place and require separate
 review for infrastructure changes. The source copy under ~/wqu-chatbot/src
 is not the deployed version indicator. Check /health or .deployed-revision.
+
+The exact GitHub OIDC subject for this repository is
+`repo:nganltp@35791471/wqu_chatbot@1326212037:ref:refs/heads/main`.
+It includes repository and owner IDs. Do not replace the main ref with a wildcard.
