@@ -1,0 +1,35 @@
+name: wqu-chatbot
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    network_mode: host
+    env_file: ../.env.production
+    environment:
+      EMBEDDING_PROVIDER: openai
+      EMBEDDING_MODEL: text-embedding-3-small
+      QDRANT_LOCAL_PATH: /app/data/qdrant
+      QDRANT_COLLECTION: wqu_help
+      TRUST_CLOUDFLARE_TUNNEL: "true"
+      CORS_ORIGINS: https://wqu-chatbot.nganltp.com,https://wqu-chatbot.pages.dev
+    volumes:
+      - ../data:/app/data
+    mem_limit: 512m
+    cpus: 0.75
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+    logging:
+      options:
+        max-size: 5m
+        max-file: "3"

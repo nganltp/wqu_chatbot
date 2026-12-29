@@ -1,0 +1,5 @@
+**
+!pyproject.toml
+!src/
+!src/wqu_chatbot/
+!src/wqu_chatbot/*.py
