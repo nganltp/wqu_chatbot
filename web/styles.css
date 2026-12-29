@@ -127,33 +127,13 @@ summary:focus-visible {
   color: #a8bbbc;
   margin-top: 8px;
 }
-.sidebar-note {
-  margin-top: auto;
-  padding-top: 55px;
-}
-.note-symbol {
-  font-size: 28px;
-  color: #bfd1ac;
-}
-.sidebar-note h2 {
-  font:
-    25px/1.3 Georgia,
-    serif;
-  font-weight: normal;
-  max-width: 190px;
-}
-.sidebar-note p {
-  font-size: 12px;
-  line-height: 1.9;
-  color: #b3c3c3;
-}
 .github-link {
   display: flex;
   justify-content: space-between;
   text-decoration: none;
   font-size: 12px;
   border-top: 1px solid #3a5057;
-  margin-top: 30px;
+  margin-top: auto;
   padding-top: 23px;
 }
 .github-link:hover {
@@ -605,6 +585,31 @@ button:disabled {
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
+}
+.whatsapp-contact {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 36px;
+  margin: 4px auto 0;
+  padding: 6px 10px;
+  border-radius: 6px;
+  color: var(--teal);
+  font-size: 11px;
+  text-decoration: none;
+}
+.whatsapp-contact svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+.whatsapp-contact:hover {
+  background: #edf1ec;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 @media (min-width: 1400px) {
   main {
