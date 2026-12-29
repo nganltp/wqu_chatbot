@@ -5,6 +5,9 @@ cd /home/ubuntu/wqu-chatbot
 exec 9>.release.lock
 flock -n 9 || { echo "Release already running"; exit 1; }
 read -r sha
+case "$sha" in
+    rag-refresh|rag-check) exec /usr/local/sbin/wqu-refresh "$sha" ;;
+esac
 [[ $sha =~ ^[0-9a-f]{40}$ ]] || exit 2
 repo=https://github.com/nganltp/wqu_chatbot.git
 current_main() {

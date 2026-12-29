@@ -73,6 +73,7 @@ class HelpCenterCrawler:
         self,
         max_pages: int = 1_000,
         on_page: Callable[[int, str], None] | None = None,
+        strict: bool = False,
     ) -> list[SourceDocument]:
         queue: deque[str] = deque([ROOT_URL])
         visited: set[str] = set()
@@ -90,6 +91,8 @@ class HelpCenterCrawler:
                 response = self.session.get(url, timeout=self.timeout_seconds)
                 response.raise_for_status()
             except requests.RequestException:
+                if strict:
+                    raise
                 time.sleep(self.delay_seconds)
                 continue
             soup = BeautifulSoup(response.text, "html.parser")
@@ -112,6 +115,8 @@ class HelpCenterCrawler:
                 )
 
             time.sleep(self.delay_seconds)
+        if strict and queue:
+            raise RuntimeError("Incomplete crawl: page limit reached")
         return documents
 
     def _prepare_raw_output(self) -> None:
