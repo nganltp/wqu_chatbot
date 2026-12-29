@@ -282,3 +282,15 @@ for the dataset format, scoring rubric, and retrieval-only mode.
 ## Adding authorised course material
 
 Create another ingester that emits `SourceChunk` records with `source_type="lecture"` plus `course`, `chapter`, `title`, and `url` metadata. Only index material that WQU authorises for chatbot use, and add access control before exposing private learning content.
+
+## GitHub Actions
+
+Pushes and pull requests to main run Ruff, JavaScript syntax checks and pytest.
+After checks pass on a push to main or a manual run on main, Wrangler publishes
+web/ to the wqu-chatbot Cloudflare Pages project. FastAPI and Qdrant stay local.
+
+Before merging, set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN under
+Settings → Secrets and variables → Actions → Repository secrets. Use a token
+with Cloudflare Pages Edit permission for the target account. The optional
+API_BASE_URL repository variable overrides https://api-wqu.nganltp.com.
+This URL is public. To retry a deployment, run CI/CD on main from Actions.
