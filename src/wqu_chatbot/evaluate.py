@@ -228,6 +228,7 @@ def main() -> None:
         "dataset": str(args.dataset),
         "generation_enabled": generate_answers,
         "settings": {
+            "embedding_provider": service.settings.embedding_provider,
             "embedding_model": service.settings.embedding_model,
             "openai_model": service.settings.openai_model,
             "openai_reasoning_effort": service.settings.openai_reasoning_effort,

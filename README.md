@@ -8,7 +8,7 @@ The data model already supports `course` and `chapter` metadata, so authorised c
 
 - **API:** FastAPI
 - **Vector database:** [Qdrant](https://qdrant.tech/), using cosine similarity and metadata-ready records
-- **Embeddings:** `BAAI/bge-m3`, suitable for English and Vietnamese queries
+- **Embeddings:** local `BAAI/bge-m3` or OpenAI `text-embedding-3-small`
 - **Language model:** OpenAI Responses API (default: `gpt-5.6-luna`)
 - **Frontend:** static HTML, CSS, and JavaScript in `web/`
 
@@ -17,6 +17,31 @@ The data model already supports `course` and `chapter` metadata, so authorised c
 - Python 3.11 or later
 - An OpenAI API key
 - Docker and Docker Compose for the default Qdrant setup, or a local filesystem for Docker-free Qdrant mode
+
+## Switching embedding providers
+
+For a lightweight OpenAI deployment, install with `pip install -e .` in a fresh environment.
+Set `OPENAI_API_KEY` on the backend and replace the embedding settings in `.env` with
+
+```dotenv
+EMBEDDING_PROVIDER=openai
+EMBEDDING_MODEL=text-embedding-3-small
+```
+
+OpenAI receives document chunks during indexing and retrieval queries during search.
+Both incur embedding charges. The default collection becomes
+`wqu_help_openai_text-embedding-3-small`. The large model uses its own collection too.
+
+With a Help Center snapshot available, stop processes using the same local Qdrant
+directory and run `python -m wqu_chatbot.reindex_help` before starting the API.
+This replaces only the selected collection. Reuse an existing compatible index when
+switching back. Check retrieval quality with `python evaluation/compare_retrieval.py`.
+
+To return to local embeddings, install `pip install -e '.[local]'`, set
+`EMBEDDING_PROVIDER=local` and `EMBEDDING_MODEL=BAAI/bge-m3`, then restart.
+Local models use the original `QDRANT_COLLECTION` unchanged. Choose a different
+base name before indexing a different local model. You can also omit
+`EMBEDDING_MODEL` entirely to use the provider default.
 
 ## Local setup
 
@@ -33,7 +58,7 @@ The data model already supports `course` and `chapter` metadata, so authorised c
    ```bash
    python -m venv .venv
    source .venv/bin/activate
-   pip install -e '.[dev]'
+   pip install -e '.[dev,local]'  # For OpenAI only, use '.[dev]'
    ```
 
 3. Start Qdrant:
@@ -96,9 +121,10 @@ All configuration is loaded from `.env`.
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `QDRANT_URL` | `http://localhost:6333` | URL of the Qdrant service. |
-| `QDRANT_COLLECTION` | `wqu_help` | Qdrant collection name. |
+| `QDRANT_COLLECTION` | `wqu_help` | Base collection name. OpenAI appends the provider and model. |
 | `QDRANT_LOCAL_PATH` | unset | Local persistent Qdrant directory; overrides `QDRANT_URL`. |
-| `EMBEDDING_MODEL` | `BAAI/bge-m3` | Sentence-transformer model used for retrieval. |
+| `EMBEDDING_PROVIDER` | `local` | `local` or `openai`. |
+| `EMBEDDING_MODEL` | provider default | `BAAI/bge-m3` locally or `text-embedding-3-small` on OpenAI. |
 | `EMBEDDING_DEVICE` | `cpu` | Embedding device, such as `cpu` or `cuda`. |
 | `HF_TOKEN` | unset | Optional Hugging Face token for authenticated embedding-model downloads. |
 | `OPENAI_API_KEY` | unset | Server-side key used for chat generation. |

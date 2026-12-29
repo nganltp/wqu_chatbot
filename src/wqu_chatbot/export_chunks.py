@@ -30,7 +30,7 @@ def main() -> None:
     with args.output.open("w", encoding="utf-8") as file:
         while True:
             points, offset = client.scroll(
-                collection_name=settings.qdrant_collection,
+                collection_name=settings.index_collection,
                 limit=100,
                 offset=offset,
                 with_payload=True,

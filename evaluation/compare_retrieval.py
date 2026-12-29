@@ -85,7 +85,7 @@ def main():
         "article_count": len(urls), "chunk_count": len(chunks),
         "indexed_urls": sorted(urls),
         "settings": {key: getattr(settings, key) for key in (
-            "embedding_model", "embedding_device", "min_retrieval_score",
+            "embedding_provider", "embedding_model", "embedding_device", "min_retrieval_score",
             "hybrid_dense_candidates", "hybrid_keyword_candidates",
             "hybrid_min_keyword_score", "hybrid_rrf_rank_constant",
         )},

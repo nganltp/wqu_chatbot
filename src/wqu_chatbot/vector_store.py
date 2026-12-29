@@ -1,7 +1,7 @@
 from functools import lru_cache
 
+from openai import OpenAI
 from qdrant_client import QdrantClient, models
-from sentence_transformers import SentenceTransformer
 
 from .config import get_settings
 from .models import SourceChunk
@@ -9,61 +9,82 @@ from .retrieval import BM25Index, reciprocal_rank_fusion
 
 
 @lru_cache
-def get_embedder() -> SentenceTransformer:
+def get_embedder():
     settings = get_settings()
-    return SentenceTransformer(
-        settings.embedding_model,
-        device=settings.embedding_device,
-        token=settings.hf_token,
+    if settings.embedding_provider == "openai":
+        client = OpenAI(api_key=settings.openai_api_key, timeout=30, max_retries=1)
+
+        def embed_openai(texts: list[str]) -> list[list[float]]:
+            response = client.embeddings.create(model=settings.embedding_model, input=texts)
+            rows = sorted(response.data, key=lambda row: row.index)
+            if [row.index for row in rows] != list(range(len(texts))):
+                raise RuntimeError("Unexpected embedding response indices")
+            return [row.embedding for row in rows]
+
+        return embed_openai
+
+    try:
+        from sentence_transformers import SentenceTransformer
+    except ImportError as exc:
+        raise RuntimeError("Install local embeddings with pip install -e '.[local]'") from exc
+
+    model = SentenceTransformer(
+        settings.embedding_model, device=settings.embedding_device, token=settings.hf_token
     )
+
+    def embed_local(texts: list[str]) -> list[list[float]]:
+        return model.encode(texts, normalize_embeddings=True, show_progress_bar=False).tolist()
+
+    return embed_local
 
 
 class VectorStore:
     def __init__(self) -> None:
         self.settings = get_settings()
+        self._embed = get_embedder()
         self.client = (
             QdrantClient(path=self.settings.qdrant_local_path)
             if self.settings.qdrant_local_path
             else QdrantClient(url=self.settings.qdrant_url)
         )
-        self.embedder = get_embedder()
         self.keyword_index: BM25Index | None = None
 
-    def _embed(self, texts: list[str]) -> list[list[float]]:
-        vectors = self.embedder.encode(texts, normalize_embeddings=True, show_progress_bar=False)
-        return vectors.tolist()
-
-    def ensure_collection(self) -> None:
-        if self.client.collection_exists(self.settings.qdrant_collection):
+    def ensure_collection(self, dimension: int | None = None) -> None:
+        if self.client.collection_exists(self.settings.index_collection):
             return
-        dimension = len(self._embed(["dimension probe"])[0])
+        if dimension is None:
+            raise RuntimeError(
+                f"Missing collection {self.settings.index_collection}. "
+                "Run python -m wqu_chatbot.reindex_help first."
+            )
         self.client.create_collection(
-            collection_name=self.settings.qdrant_collection,
+            collection_name=self.settings.index_collection,
             vectors_config=models.VectorParams(size=dimension, distance=models.Distance.COSINE),
         )
 
     def upsert(self, chunks: list[SourceChunk], batch_size: int = 64) -> None:
-        self.ensure_collection()
         for start in range(0, len(chunks), batch_size):
             batch = chunks[start : start + batch_size]
             vectors = self._embed([self._document_for_embedding(chunk) for chunk in batch])
+            if start == 0:
+                self.ensure_collection(len(vectors[0]))
             points = [
                 models.PointStruct(id=chunk.id, vector=vector, payload=chunk.model_dump())
                 for chunk, vector in zip(batch, vectors, strict=True)
             ]
-            self.client.upsert(self.settings.qdrant_collection, points=points, wait=True)
+            self.client.upsert(self.settings.index_collection, points=points, wait=True)
         self.keyword_index = None
 
     def reset(self) -> None:
         """Delete the configured collection so the next upsert is a complete replacement."""
-        if self.client.collection_exists(self.settings.qdrant_collection):
-            self.client.delete_collection(self.settings.qdrant_collection)
+        if self.client.collection_exists(self.settings.index_collection):
+            self.client.delete_collection(self.settings.index_collection)
         self.keyword_index = None
 
     def search(self, query: str, limit: int | None = None) -> list[tuple[SourceChunk, float]]:
         self.ensure_collection()
         results = self.client.query_points(
-            collection_name=self.settings.qdrant_collection,
+            collection_name=self.settings.index_collection,
             query=self._embed([query])[0],
             limit=limit or self.settings.top_k,
             with_payload=True,
@@ -104,7 +125,7 @@ class VectorStore:
         offset = None
         while True:
             points, offset = self.client.scroll(
-                collection_name=self.settings.qdrant_collection,
+                collection_name=self.settings.index_collection,
                 limit=256,
                 offset=offset,
                 with_payload=True,
