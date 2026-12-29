@@ -55,7 +55,12 @@ A main push or manual main run deploys Pages and the EC2 API after checks.
 Both jobs verify the full commit via /revision.txt and /health respectively.
 GitHub needs CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN (Pages Edit),
 TS_CLIENT_ID and TS_AUDIENCE. Tailscale OIDC trusts only the WQU main push
-subject. Grant tag:wqu-ci TCP 22 to 100.91.67.70 only, excluding tagged nodes
+subject. Set the GitHub Actions repository secret `EC2_TAILSCALE_IP` to the
+Ubuntu host's IPv4 address from `tailscale ip -4`. The SSH helper checks
+the local address independently using the same command. Update the secret
+and tailnet policy if the address changes.
+
+Grant tag:wqu-ci TCP 22 to that host only, excluding tagged nodes
 from any allow-all rule.
 
 The runner creates a disposable SSH key. OpenSSH accepts that key only for

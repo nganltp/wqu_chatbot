@@ -37,10 +37,12 @@ test "$(cat .deployed-revision)" = "$SHA"
 sed 's|/usr/bin/tailscale|tailscale|;s|/usr/bin/jq|jq|' "$OLDPWD/ci-key.sh" > ci-key.sh
 cat > tailscale <<'MOCK'
 #!/bin/bash
-[[ $3 == 100.88.190.91 ]] || exit 1
+if [[ $1 == ip && $2 == -4 ]]; then echo 100.64.0.1; exit 0; fi
+[[ $1 == whois && $3 == 100.64.0.2 ]] || exit 1
 echo '{"Node":{"Tags":["tag:wqu-ci"]}}'
 MOCK
 chmod +x tailscale
-bash ci-key.sh ssh-ed25519 AAAA "100.91.67.70 22 100.88.190.91 38788"
-bash ci-key.sh ssh-ed25519 AAAA "100.88.190.91 38788 100.91.67.70 22"
-if bash ci-key.sh ssh-ed25519 AAAA "100.91.67.70 22 100.65.245.20 12345"; then exit 1; fi
+bash ci-key.sh ssh-ed25519 AAAA "100.64.0.1 22 100.64.0.2 38788"
+bash ci-key.sh ssh-ed25519 AAAA "100.64.0.2 38788 100.64.0.1 22"
+if bash ci-key.sh ssh-ed25519 AAAA "100.64.0.1 22 100.64.0.3 12345"; then exit 1; fi
+if bash ci-key.sh ssh-ed25519 AAAA "100.64.0.4 22 100.64.0.2 38788"; then exit 1; fi

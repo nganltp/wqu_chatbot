@@ -2,6 +2,11 @@
 .env
 .env.*
 !.env.example
+.tunnel-token
+*.pem
+*.key
+id_ed25519
+id_rsa
 
 # Python
 __pycache__/
@@ -18,14 +23,24 @@ venv/
 .ruff_cache/
 .mypy_cache/
 .coverage
+.coverage.*
 coverage.xml
 htmlcov/
 
 # Local application data and logs
 data/
 *.log
-docs/*
-!docs/setup.md
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+*.db
+*.db-*
+wqu-ci.sudoers.tmp
+
+# Local project notes and tooling
+/docs/ai-context.md
+/.github/modernize/.runtime/
 queue-prompt.txt
 AGENTS.md
 
@@ -36,7 +51,7 @@ node_modules/
 
 # Editor and operating-system files
 .vscode/
-!.vscode/settings.json
+.idea/
+*.swp
+*.swo
 .DS_Store
-
-.tunnel-token

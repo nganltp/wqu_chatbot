@@ -75,11 +75,15 @@ jobs:
           audience: ${{ secrets.TS_AUDIENCE }}
           tags: tag:wqu-ci
       - name: Deploy current main over SSH
+        env:
+          DEPLOY_IP: ${{ secrets.EC2_TAILSCALE_IP }}
         run: |
+          : "${DEPLOY_IP:?Missing EC2_TAILSCALE_IP}"
+          [[ $DEPLOY_IP =~ ^100\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$ ]] || exit 1
           mkdir -p ~/.ssh
-          echo '100.91.67.70 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJxecXEY5136dY0ZhJjgkCW3TEKS4AyzTbpIMm+pe3Np' > ~/.ssh/known_hosts
+          printf '%s ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJxecXEY5136dY0ZhJjgkCW3TEKS4AyzTbpIMm+pe3Np\n' "$DEPLOY_IP" > ~/.ssh/known_hosts
           ssh-keygen -q -t ed25519 -N '' -f "$RUNNER_TEMP/wqu"
-          printf '%s\n' "$GITHUB_SHA" | ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20 -i "$RUNNER_TEMP/wqu" wqu-deploy@100.91.67.70
+          printf '%s\n' "$GITHUB_SHA" | ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20 -i "$RUNNER_TEMP/wqu" "wqu-deploy@$DEPLOY_IP"
       - name: Verify public API revision
         run: |
           curl -fsS --retry 5 --retry-all-errors --max-time 10 https://api-wqu.nganltp.com/health |
