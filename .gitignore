@@ -24,7 +24,8 @@ htmlcov/
 # Local application data and logs
 data/
 *.log
-docs/
+docs/*
+!docs/setup.md
 queue-prompt.txt
 AGENTS.md
 
