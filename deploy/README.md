@@ -36,3 +36,15 @@ local Qdrant store. Back up data/ while stopped before migrations.
 To roll back, restore the previous source and rebuild. To stop WQU alone run
 
     sudo docker compose -f deploy/compose.yaml stop api
+
+## Cloudflare connector
+
+On the Mac with SSH alias recall-quest, run `python3 deploy/install_tunnel.py`
+once. At the hidden prompt paste the command copied from the Docker tab of
+the wqu-chatbot tunnel. Only the token is extracted. The script checks the
+tunnel ID, installs the credential on EC2 with mode 0400 for UID 65532,
+starts the connector and tests the public health and chat endpoints.
+The test consumes one question. Never commit the credential.
+To restart an existing connector, use the following command on EC2.
+
+    sudo docker compose -f deploy/compose.yaml up -d --no-deps tunnel
